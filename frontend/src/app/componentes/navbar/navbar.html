@@ -1,0 +1,19 @@
+<nav class="navbar navbar-expand navbar-dark bg-primary">
+    <div class="container">
+        <a class="navbar-brand" routerLink="/panel">
+            <i class="bi bi-shield-lock" aria-hidden="true"></i> Login Seguro
+        </a>
+
+        @if(auth.autenticado()){
+            <div class="d-flex align-items-center gap-3 text-white">
+                <span>
+                    <i class="bi bi-person-circle" aria-hidden="true"></i>
+                    {{ auth.nombre() }}
+                </span>
+                <button type="button" class="btn btn-outline-light btn-sm" (click)="cerrarSesion()">
+                    <i class="bi bi-box-arrow-right" aria-hidden="true"></i> Cerrar sesión
+                </button>
+            </div>
+        }
+    </div>
+</nav>

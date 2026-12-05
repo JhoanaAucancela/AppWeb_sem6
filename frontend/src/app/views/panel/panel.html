@@ -1,0 +1,49 @@
+<main class="container py-4">
+    <h1 class="h3 mb-3">
+        <i class="bi bi-speedometer2" aria-hidden="true"></i> Panel protegido
+    </h1>
+
+    @if(mensaje()){
+        <div class="alert alert-success" role="status">{{ mensaje() }}</div>
+    }
+
+    <div class="row g-3">
+        <div class="col-md-6">
+            <div class="card h-100 shadow-sm">
+                <div class="card-header"><i class="bi bi-person-badge" aria-hidden="true"></i> Datos de la sesión</div>
+                <ul class="list-group list-group-flush">
+                    <li class="list-group-item"><strong>Usuario:</strong> {{ auth.usuario()?.nombreUsuario }}</li>
+                    <li class="list-group-item"><strong>Nombre (localStorage):</strong> {{ auth.nombre() }}</li>
+                    <li class="list-group-item"><strong>Rol:</strong> {{ auth.usuario()?.rol }}</li>
+                    <li class="list-group-item"><strong>La sesión expira:</strong> {{ auth.usuario()?.expiraEn | date:'HH:mm:ss' }}
+                        <small class="text-muted">(se renueva con cada petición)</small>
+                    </li>
+                </ul>
+                <div class="card-body">
+                    <button type="button" class="btn btn-outline-primary btn-sm" (click)="verificarSesion()">
+                        <i class="bi bi-arrow-repeat" aria-hidden="true"></i> Validar sesión en el backend
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="card h-100 shadow-sm">
+                <div class="card-header"><i class="bi bi-key" aria-hidden="true"></i> Autorización por rol</div>
+                <div class="card-body">
+                    <p>La ruta <code>/api/panel/admin</code> solo permite el rol <strong>Admin</strong>.</p>
+                    <button type="button" class="btn btn-warning btn-sm" (click)="probarZonaAdmin()">
+                        <i class="bi bi-door-closed" aria-hidden="true"></i> Probar zona admin
+                    </button>
+                    <div aria-live="polite">
+                        @if(resultadoAdmin(); as r){
+                            <div class="alert mt-3 mb-0" [class.alert-success]="r.ok" [class.alert-danger]="!r.ok">
+                                {{ r.texto }}
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>

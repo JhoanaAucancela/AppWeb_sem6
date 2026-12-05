@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="LoginSesion.Api/LoginSesion.Api.csproj" />
+  <Project Path="LoginSesion.Tests/LoginSesion.Tests.csproj" />
+</Solution>

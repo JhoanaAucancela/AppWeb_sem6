@@ -1,0 +1,59 @@
+### Pruebas manuales de la API (Visual Studio 2022 / VS Code con la extensión REST Client).
+### Ejecutar en orden: las cookies se recuerdan entre peticiones.
+### Si usa VS Code: "rest-client.rememberCookiesForSubsequentRequests": true (valor por defecto).
+
+@api = https://localhost:7138/api
+
+### 1. Obtener token XSRF (anónimo) -> 200
+# @name csrf
+GET {{api}}/auth/csrf
+
+### 2. Ruta protegida sin sesión -> 401
+GET {{api}}/panel
+
+### 3. Login sin cabecera XSRF -> 403
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{ "nombreUsuario": "estudiante", "contrasena": "Clave123!" }
+
+### 4. Login con datos inválidos -> 400 (errores de validación)
+POST {{api}}/auth/login
+Content-Type: application/json
+X-XSRF-TOKEN: {{csrf.response.body.$.token}}
+
+{ "nombreUsuario": "", "contrasena": "123" }
+
+### 5. Login con contraseña incorrecta -> 401 (con intentosRestantes)
+POST {{api}}/auth/login
+Content-Type: application/json
+X-XSRF-TOKEN: {{csrf.response.body.$.token}}
+
+{ "nombreUsuario": "estudiante", "contrasena": "incorrecta" }
+
+### 6. Login correcto -> 200 + cookie LoginSesion.Auth (HttpOnly; Secure; SameSite=Strict)
+POST {{api}}/auth/login
+Content-Type: application/json
+X-XSRF-TOKEN: {{csrf.response.body.$.token}}
+
+{ "nombreUsuario": "estudiante", "contrasena": "Clave123!" }
+
+### 7. Nuevo token XSRF (el anterior era del usuario anónimo) -> 200
+# @name csrfUsuario
+GET {{api}}/auth/csrf
+
+### 8. Validar sesión -> 200
+GET {{api}}/auth/sesion
+
+### 9. Ruta protegida -> 200
+GET {{api}}/panel
+
+### 10. Ruta solo Admin con usuario "estudiante" -> 403
+GET {{api}}/panel/admin
+
+### 11. Logout -> 204 (revoca la sesión en el servidor y borra la cookie)
+POST {{api}}/auth/logout
+X-XSRF-TOKEN: {{csrfUsuario.response.body.$.token}}
+
+### 12. Validar sesión después del logout -> 401
+GET {{api}}/auth/sesion

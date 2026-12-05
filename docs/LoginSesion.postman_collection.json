@@ -1,0 +1,146 @@
+{
+  "info": {
+    "name": "Semana 6 - Login con sesión segura",
+    "description": "Ejecutar en orden con el Collection Runner. Desactivar 'SSL certificate verification' en Settings (certificado de desarrollo). Cada respuesta copia la cookie XSRF-TOKEN a la variable {{xsrf}}.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "api", "value": "https://localhost:7138/api" },
+    { "key": "xsrf", "value": "" }
+  ],
+  "event": [
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const token = pm.cookies.get('XSRF-TOKEN');",
+          "if (token) { pm.collectionVariables.set('xsrf', token); }"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "01 Obtener token XSRF",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('200 OK', () => pm.response.to.have.status(200));",
+        "pm.test('Devuelve token', () => pm.expect(pm.response.json().token).to.be.a('string'));"
+      ] } }],
+      "request": { "method": "GET", "url": "{{api}}/auth/csrf" }
+    },
+    {
+      "name": "02 Ruta protegida sin sesión (401)",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('401 Unauthorized', () => pm.response.to.have.status(401));"
+      ] } }],
+      "request": { "method": "GET", "url": "{{api}}/panel" }
+    },
+    {
+      "name": "03 Login sin XSRF (403)",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('403 Forbidden', () => pm.response.to.have.status(403));",
+        "pm.test('Código xsrf_invalido', () => pm.expect(pm.response.json().codigo).to.eql('xsrf_invalido'));"
+      ] } }],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{ \"nombreUsuario\": \"estudiante\", \"contrasena\": \"Clave123!\" }" },
+        "url": "{{api}}/auth/login"
+      }
+    },
+    {
+      "name": "04 Login con datos inválidos (400)",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('400 Bad Request', () => pm.response.to.have.status(400));",
+        "pm.test('Trae errores de validación', () => pm.expect(pm.response.json().errors).to.be.an('object'));"
+      ] } }],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "X-XSRF-TOKEN", "value": "{{xsrf}}" }
+        ],
+        "body": { "mode": "raw", "raw": "{ \"nombreUsuario\": \"\", \"contrasena\": \"123\" }" },
+        "url": "{{api}}/auth/login"
+      }
+    },
+    {
+      "name": "05 Login con contraseña incorrecta (401)",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('401 Unauthorized', () => pm.response.to.have.status(401));",
+        "pm.test('Informa intentos restantes', () => pm.expect(pm.response.json().intentosRestantes).to.be.a('number'));"
+      ] } }],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "X-XSRF-TOKEN", "value": "{{xsrf}}" }
+        ],
+        "body": { "mode": "raw", "raw": "{ \"nombreUsuario\": \"estudiante\", \"contrasena\": \"incorrecta\" }" },
+        "url": "{{api}}/auth/login"
+      }
+    },
+    {
+      "name": "06 Login correcto (200)",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('200 OK', () => pm.response.to.have.status(200));",
+        "pm.test('Devuelve el usuario', () => pm.expect(pm.response.json().nombreUsuario).to.eql('estudiante'));",
+        "pm.test('Cookie de sesión creada', () => pm.expect(pm.cookies.has('LoginSesion.Auth')).to.be.true);",
+        "pm.test('Flags HttpOnly / Secure / SameSite', () => {",
+        "  const setCookie = pm.response.headers.filter(h => h.key.toLowerCase() === 'set-cookie').map(h => h.value).find(v => v.startsWith('LoginSesion.Auth=') && !v.includes('1970')) || '';",
+        "  pm.expect(setCookie.toLowerCase()).to.include('httponly').and.include('secure').and.include('samesite=strict');",
+        "});"
+      ] } }],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "X-XSRF-TOKEN", "value": "{{xsrf}}" }
+        ],
+        "body": { "mode": "raw", "raw": "{ \"nombreUsuario\": \"estudiante\", \"contrasena\": \"Clave123!\" }" },
+        "url": "{{api}}/auth/login"
+      }
+    },
+    {
+      "name": "07 Validar sesión (200)",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('200 OK', () => pm.response.to.have.status(200));",
+        "pm.test('Rol Usuario', () => pm.expect(pm.response.json().rol).to.eql('Usuario'));"
+      ] } }],
+      "request": { "method": "GET", "url": "{{api}}/auth/sesion" }
+    },
+    {
+      "name": "08 Ruta protegida con sesión (200)",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('200 OK', () => pm.response.to.have.status(200));"
+      ] } }],
+      "request": { "method": "GET", "url": "{{api}}/panel" }
+    },
+    {
+      "name": "09 Ruta solo Admin con rol Usuario (403)",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('403 Forbidden', () => pm.response.to.have.status(403));"
+      ] } }],
+      "request": { "method": "GET", "url": "{{api}}/panel/admin" }
+    },
+    {
+      "name": "10 Logout (204)",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('204 No Content', () => pm.response.to.have.status(204));"
+      ] } }],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "X-XSRF-TOKEN", "value": "{{xsrf}}" }],
+        "url": "{{api}}/auth/logout"
+      }
+    },
+    {
+      "name": "11 Validar sesión tras logout (401)",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('401 Unauthorized', () => pm.response.to.have.status(401));"
+      ] } }],
+      "request": { "method": "GET", "url": "{{api}}/auth/sesion" }
+    }
+  ]
+}
